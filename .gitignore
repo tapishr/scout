@@ -31,3 +31,11 @@ digest-*.md
 .DS_Store
 .idea/
 .vscode/
+
+# Personal job-search data belongs in ~/.config/scout (see src/scout/private.py).
+# Ignored here too, in case a copy lands in the checkout by mistake.
+/preferences.yaml
+/profile.md
+/applications.yaml
+/applications/
+Resume-*.pdf

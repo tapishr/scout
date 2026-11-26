@@ -211,7 +211,7 @@ def _classify_geography(job: Job, config: Config) -> tuple[Bucket, list[str], in
     if job.remote_flag and not segments:
         return (
             Bucket.SUSPICIOUS,
-            ['flagged remote by the source but no location given'],
+            ["flagged remote by the source but no location given"],
             PRIORITY_UNQUALIFIED_REMOTE,
         )
 
@@ -237,6 +237,30 @@ def classify(job: Job, config: Config) -> Classification:
             role_match=role,
             is_talent_pool=pool,
             reasons=[f"title matches exclusion: {', '.join(hits)}"],
+        )
+
+    # Alert emails come from searches the operator saved, so that search already
+    # judged the title — and the emails rarely carry a location. Requiring a
+    # seniority word here dropped every one of them, including a posting the
+    # operator went on to apply to.
+    if job.source == "email":
+        if job.locations or job.location_restrictions:
+            bucket, reasons, priority = _classify_geography(job, config)
+            if bucket is Bucket.EXCLUDED:
+                bucket, priority = Bucket.SUSPICIOUS, PRIORITY_DEFAULT
+        else:
+            bucket, reasons, priority = (
+                Bucket.SUSPICIOUS,
+                ["from your saved alert; the email gives no location"],
+                PRIORITY_UNQUALIFIED_REMOTE,
+            )
+        return Classification(
+            bucket=bucket,
+            seniority_match=seniority,
+            role_match=role,
+            is_talent_pool=pool,
+            reasons=reasons,
+            review_priority=priority,
         )
 
     if not role or not seniority:

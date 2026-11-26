@@ -45,7 +45,11 @@ that is exactly the failure the operator already has without it.
 - **No LinkedIn scraping or automation of any kind.** LinkedIn's User Agreement §8.2
   prohibits it, and the operator's LinkedIn network is an asset he will not risk.
   This is a hard line, not a "not yet".
-- **No auto-applying.** The tool finds and reports; a human reads and decides.
+- **No auto-submitting.** Revised 2026-11-26 at the operator's request: scout now
+  does everything *up to* the submit button — fit check against private
+  preferences, company/pay research, a tailored resume, cover letter and form
+  answers, and a tracker (see §8). The operator still reviews and submits every
+  application by hand. Never log in to a job site or submit on his behalf.
 - No authenticated/paid APIs. Everything here is open and keyless, by design — see §4.
 
 ---
@@ -348,3 +352,37 @@ If you are a fresh session, the highest-value next steps, in order:
   or company-specific notes about the operator's job search may go in it.
 - Commit messages end with exactly:
   `Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>`
+
+
+---
+
+## 8. Application assist (added 2026-11-26)
+
+Everything personal lives in a **private directory** — `$SCOUT_HOME`, default
+`~/.config/scout/` — never in this repo (it is public):
+
+| File | What | Committed template |
+|---|---|---|
+| `preferences.yaml` | Work-arrangement rules, pay floors, role families, dealbreakers | `preferences.example.yaml` |
+| `profile.md` | Resume bullet bank; the only allowed source of claims | — |
+| `applications.yaml` | Tracker, managed by `scout apps` | — |
+| `applications/<id>/` | posting.md, fit.md, resume.html/pdf, cover-letter.md, answers.md | `templates/resume.html` |
+
+Code: `src/scout/private.py` (dir resolution, preference validation, `Tracker`),
+`src/scout/pdf.py` (headless-Chrome HTML→PDF with page count). CLI:
+`scout prefs`, `scout apps list|add|set|dir`, `scout pdf`. The digest flags a
+disappeared posting whose URL matches an `applied`/`interviewing` application.
+
+The per-posting workflow is a project skill: `.claude/skills/evaluate-job/SKILL.md`.
+When the operator corrects a verdict or a tailoring choice, fix the skill or the
+private preferences so the next run gets it right.
+
+**Preference tiers (added 2026-11-26):** when `preferences.yaml` exists, the digest
+groups new postings by fit tier instead of by India bucket (`src/scout/fit.py`):
+top priority, acceptable lower priority, check eligibility, unlikely (remote
+but restricted elsewhere), and fails. The India buckets still decide eligibility,
+and their reasons are kept on each line. Every posting is printed: the unlikely
+and fails tiers are one line each with the reason. A stated USD range below the
+floor moves a posting to fails. Alert-email postings skip the title filters
+(the saved search already chose them) but still honour title exclusions.
+Without a preferences file the digest renders exactly as before.

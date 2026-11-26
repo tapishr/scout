@@ -99,8 +99,20 @@ geography:
   # role is almost certainly not open to India -> suspicious.
   excluding_regions:
     - united states
+    - us                 # whole-word: "Remote - US", "US-Remote"
     - usa
     - u.s.
+    # US states and metros that appear alone in "Remote - <place>" strings.
+    - california
+    - washington
+    - new york
+    - new york city
+    - san francisco
+    - sf bay area
+    - seattle
+    - texas
+    - colorado
+    - massachusetts
     - us only
     - us-only
     - canada
@@ -125,6 +137,14 @@ geography:
     - poland
     - spain
     - netherlands
+    - sweden
+    - switzerland
+    - italy
+    - japan
+    - mexico
+    - colombia
+    - argentina
+    - portugal
 
 # Workable postings are sometimes talent pools, not real reqs. Flag, never drop.
 talent_pool_markers:
@@ -145,10 +165,14 @@ sources:
     # Ashby's list endpoint includes descriptionPlain, so JD text is free here.
     # Re-verified 2026-10-15: perplexity-ai -> perplexity, fireworksai -> fireworks.
     # Dropped (404, no working alternative found): together-ai, sourcegraph,
-    # mistral, replicate. A run reports any slug that 404s, so this stays honest.
+    # mistral, replicate, browserbase (404 on 2026-11-26). A run reports any slug
+    # that 404s, so this stays honest.
     orgs: [clickhouse, temporal, harvey, vanta, deel, posthog, linear,
            elevenlabs, baseten, cohere, modal, supabase, neon,
-           ramp, sierra, perplexity, fireworks, browserbase]
+           ramp, sierra, perplexity, fireworks,
+           # Added 2026-11-26, each verified 200 with India/global listings:
+           openai, cursor, cognition, notion, railway, oyster, redis, writer,
+           deepgram]
 
   greenhouse:
     enabled: true
@@ -156,7 +180,10 @@ sources:
     # huggingface, dbtlabs, airbyte, confluent, hashicorp, docker, zapier,
     # coderabbit. Corrected: automattic -> automatticcareers.
     orgs: [gitlab, elastic, mongodb, grafanalabs, cockroachlabs, canonical,
-           automatticcareers, chainguard]
+           automatticcareers, chainguard,
+           # Added 2026-11-26, each verified 200 with India/global listings:
+           anthropic, databricks, stripe, okta, datadog, gleanwork, twilio,
+           coinbase, airbnb, samsara, newrelic, figma]
     # The list endpoint has NO description. Fetching it is N+1 requests against a
     # free API, so it is off by default. Turn on only for orgs whose postings
     # cannot be classified from title+location alone.

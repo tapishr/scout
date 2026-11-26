@@ -45,3 +45,28 @@ Disabled by default in config. 107 tests passing, ruff clean.
   Atlassian's endpoint. Tune aggregator filtering before adding any new source.
 - Not pushed: this machine's SSH key is `tapishr-kpro`, which cannot create or push
   to repos under `tapishr`. Needs a PAT with `repo` scope in `gh_token=` in ~/Code/.env.
+
+## 2026-11-26 — application assist
+
+Operator asked to move from "find" to "find and prepare". Added private
+preferences (template committed, real file in ~/.config/scout), a profile/bullet
+bank built from 21 tailored resumes, an application tracker with `scout apps`,
+`scout pdf` (headless Chrome), the evaluate-job skill, and a digest flag for
+pulled requisitions he applied to. Submission stays manual. 16 new tests.
+
+Pre-existing: `test_fetchers.py::TestFailureIsolation::test_one_dead_source_does_not_kill_the_run`
+fails on main too and takes ~100s — the email source is `enabled: true` in
+config.yaml, so the test reaches for IMAP. Not fixed here.
+
+## 2026-11-26 — preference tiers and wider coverage
+
+- `fit.py`: the digest ranks by private preferences (tiers above). 16 tests.
+- Email alerts no longer dropped for lacking a seniority word. The first live run
+  had filtered out all 11, including one the operator then applied to.
+- 21 boards added, each verified 200 with India/global listings (Ashby: openai,
+  cursor, cognition, notion, railway, oyster, redis, writer, deepgram; Greenhouse:
+  anthropic, databricks, stripe, okta, datadog, gleanwork, twilio, coinbase,
+  airbnb, samsara, newrelic, figma). browserbase dropped (404).
+- excluding_regions gained "us", US states/metros and more countries: "Remote -
+  US" and "Remote - California" were reading as country-less remote and crowding
+  the check-eligibility tier (192 → 170, most of the rest are genuinely unclear).

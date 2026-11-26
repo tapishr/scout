@@ -10,7 +10,17 @@ from datetime import datetime, timezone
 from .config import ConfigError, load_config
 from .digest import render
 from .fetchers import SOURCES
+from .private import (
+    STATUSES,
+    Tracker,
+    load_preferences,
+    private_dir,
+    tracked_urls,
+    unset_preferences,
+)
 from .store import SnapshotStore
+
+FITS = ("strong", "good", "weak", "no")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,6 +52,31 @@ def build_parser() -> argparse.ArgumentParser:
     run_cmd.add_argument("-o", "--output", help="write the digest to a file instead of stdout")
 
     sub.add_parser("history", help="list stored run snapshots")
+
+    sub.add_parser("prefs", help="validate private preferences and show where they live")
+
+    apps_cmd = sub.add_parser("apps", help="track applications (private, outside the repo)")
+    apps_sub = apps_cmd.add_subparsers(dest="apps_command")
+    apps_sub.add_parser("list", help="list tracked applications")
+    add_cmd = apps_sub.add_parser("add", help="start tracking a posting")
+    add_cmd.add_argument("company")
+    add_cmd.add_argument("role")
+    add_cmd.add_argument("--url", default="")
+    add_cmd.add_argument("--status", default="evaluating", choices=STATUSES)
+    add_cmd.add_argument("--fit", default="", choices=["", *FITS])
+    add_cmd.add_argument("--notes", default="")
+    set_cmd = apps_sub.add_parser("set", help="update a tracked application")
+    set_cmd.add_argument("id")
+    set_cmd.add_argument("--status", choices=STATUSES)
+    set_cmd.add_argument("--fit", choices=FITS)
+    set_cmd.add_argument("--url")
+    set_cmd.add_argument("--notes")
+    dir_cmd = apps_sub.add_parser("dir", help="print (and create) an application's folder")
+    dir_cmd.add_argument("id")
+
+    pdf_cmd = sub.add_parser("pdf", help="render an HTML resume to PDF with headless Chrome")
+    pdf_cmd.add_argument("html")
+    pdf_cmd.add_argument("-o", "--output", help="default: same name with .pdf")
     prune_cmd = sub.add_parser("prune", help="delete old snapshots")
     prune_cmd.add_argument("--keep", type=int, default=60, help="how many to keep (default: 60)")
     return parser
@@ -67,6 +102,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         sources_failed=outcome.sources_failed,
         total_matched=len(outcome.reported),
         dead_urls=outcome.dead_urls,
+        applied_urls=tracked_urls(),
+        prefs=_maybe_preferences(),
         show_excluded=args.show_excluded,
         now=datetime.now(timezone.utc),
     )
@@ -81,6 +118,17 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print(digest)
     # A run where every source failed is a failed run, and should wake a cron job.
     return 1 if outcome.sources_failed and not outcome.sources_ok else 0
+
+
+def _maybe_preferences() -> dict | None:
+    """Preferences if the private file exists; a broken file warns, never fails a run."""
+    if not (private_dir() / "preferences.yaml").exists():
+        return None
+    try:
+        return load_preferences()
+    except ConfigError as exc:
+        print(f"warning: ignoring preferences ({exc})", file=sys.stderr)
+        return None
 
 
 def _cmd_history(args: argparse.Namespace) -> int:
@@ -102,13 +150,77 @@ def _cmd_prune(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_prefs(args: argparse.Namespace) -> int:
+    prefs = load_preferences()
+    print(f"preferences OK: {private_dir() / 'preferences.yaml'}")
+    for rule in prefs["work_arrangements"]:
+        cities = ", ".join(rule.get("cities") or []) or "-"
+        print(f"  {rule['kind']:<7} {cities:<40} priority {rule['priority']}")
+    for path in unset_preferences(prefs):
+        print(f"  unset: {path}")
+    return 0
+
+
+def _cmd_apps(args: argparse.Namespace) -> int:
+    tracker = Tracker()
+    sub = args.apps_command or "list"
+    if sub == "list":
+        apps = tracker.load()
+        if not apps:
+            print(f"no applications tracked yet in {tracker.path}")
+            return 0
+        for app in sorted(apps, key=lambda a: (a.status, a.updated), reverse=True):
+            fit = f" fit:{app.fit}" if app.fit else ""
+            print(f"{app.updated}  {app.status:<12} {app.id}{fit}")
+            print(f"            {app.role} — {app.company}  {app.url}")
+        return 0
+    if sub == "add":
+        app = tracker.add(
+            args.company, args.role, args.url, status=args.status, fit=args.fit, notes=args.notes
+        )
+        folder = tracker.folder(app)
+        folder.mkdir(parents=True, exist_ok=True)
+        print(f"tracking {app.id} ({app.status})\n{folder}")
+        return 0
+    if sub == "set":
+        app = tracker.update(
+            args.id, status=args.status, fit=args.fit, url=args.url, notes=args.notes
+        )
+        print(f"{app.id}: {app.status}")
+        return 0
+    if sub == "dir":
+        matches = [a for a in tracker.load() if a.id == args.id]
+        if not matches:
+            raise ConfigError(f"no application with id {args.id!r}")
+        folder = tracker.folder(matches[0])
+        folder.mkdir(parents=True, exist_ok=True)
+        print(folder)
+        return 0
+    return 2
+
+
+def _cmd_pdf(args: argparse.Namespace) -> int:
+    from .pdf import render_pdf
+
+    out, pages = render_pdf(args.html, args.output)
+    print(f"wrote {out} ({pages} page{'s' if pages != 1 else ''})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     logging.basicConfig(
         level=logging.INFO if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
-    handlers = {"run": _cmd_run, "history": _cmd_history, "prune": _cmd_prune}
+    handlers = {
+        "run": _cmd_run,
+        "history": _cmd_history,
+        "prune": _cmd_prune,
+        "prefs": _cmd_prefs,
+        "apps": _cmd_apps,
+        "pdf": _cmd_pdf,
+    }
     handler = handlers.get(args.command or "run")
     if handler is None:
         build_parser().print_help()

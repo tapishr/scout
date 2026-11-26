@@ -191,6 +191,27 @@ catches "recruiter" and "recruiting".
 Company slugs 404 silently when a board moves, which would drop a whole company
 without a trace, so every run reports the slugs that returned 404.
 
+## Applying (preparation only)
+
+scout can also prepare an application, though it never submits one. Personal
+data stays in `~/.config/scout/` (or `$SCOUT_HOME`), outside the repo:
+
+```bash
+mkdir -p ~/.config/scout && chmod 700 ~/.config/scout
+cp preferences.example.yaml ~/.config/scout/preferences.yaml   # then edit
+scout prefs                       # validate; lists anything left unset
+scout apps add "Acme" "Staff Engineer" --url https://…
+scout apps set acme-staff-engineer --status applied
+scout apps list
+scout pdf path/to/resume.html     # HTML → PDF, prints the page count
+```
+
+With Claude Code, the `evaluate-job` skill in `.claude/skills/` takes a posting URL
+and checks it against your preferences. It researches the employer and the pay,
+then drafts a tailored resume, cover letter and form answers into
+`~/.config/scout/applications/<id>/`. When a posting you applied to disappears,
+the daily digest flags it.
+
 ## Being a good citizen
 
 These are free APIs. Every call has a timeout, calls are spaced by a configurable

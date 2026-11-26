@@ -1,0 +1,96 @@
+# scout — job-search preferences (TEMPLATE)
+#
+# This file is the committed template. Your real preferences live outside the
+# repo so they can never be pushed:
+#
+#   cp preferences.example.yaml ~/.config/scout/preferences.yaml
+#   chmod 600 ~/.config/scout/preferences.yaml
+#
+# ($SCOUT_HOME overrides ~/.config/scout.) `scout prefs` validates the file and
+# prints where it was loaded from.
+#
+# These preferences drive the per-posting fit check (see
+# .claude/skills/evaluate-job/SKILL.md). They are judgement inputs, not a
+# keyword filter: a posting that misses one is reported as a miss with the
+# reason, never silently dropped.
+
+home:
+  city: Your City
+  country: Your Country
+  will_relocate: false
+
+# How a role may be performed, best first. Each rule has a `priority`:
+#   1 = top, 2 = acceptable but lower, ... ; `reject` = do not pursue.
+# A posting is matched against the FIRST rule it satisfies.
+# kind:
+#   remote          — fully remote from home
+#   hybrid          — some days in an office in one of `cities`
+#   onsite          — office every working day in one of `cities`
+#   travel          — remote, with periodic visits to an office in `cities`
+# `cities: [any]` matches any city not covered by an earlier rule.
+work_arrangements:
+  - kind: remote
+    priority: 1
+  - kind: onsite
+    cities: [Your City]
+    priority: 1
+  - kind: travel
+    cities: [Nearby City]
+    max_frequency: monthly          # weekly | monthly | quarterly
+    priority: 2
+  - kind: onsite
+    cities: [any]
+    priority: reject
+
+# Pay floors. Compare against base or total comp as stated in `basis`.
+# Each band applies by where the EMPLOYER (paying entity) is based.
+compensation:
+  basis: total            # base | total
+  bands:
+    - employer_based: outside-home-country
+      min: 100000
+      currency: USD
+      period: year
+    - employer_based: home-country
+      min: null           # e.g. 6000000 with currency INR
+      currency: INR
+      period: year
+      # Restrict home-country roles to these employer tiers ([] = any).
+      company_tiers: [faang, top-tier]
+  # What to do when a posting states no pay: research | ask | ignore
+  when_unstated: research
+
+employment:
+  types: [full-time]                # full-time | contract | contract-to-hire
+  # A foreign employer hiring you full-time through an Employer of Record.
+  accept_eor: true
+  # Consider a contract outside `types` only when it clears this bar.
+  # Delete the block to reject all contracts outside `types`.
+  contract_exception:
+    min_total: 200000               # pay for the whole engagement
+    currency: USD
+    max_duration_months: 12
+
+# Required overlap with other time zones, judged in your local time.
+working_hours:
+  latest_regular_end: null          # e.g. "23:00" — no regular work after this, local time
+  max_overlap_hours: {}             # e.g. {PST: 3, EST: 4}
+
+roles:
+  seniority: [senior, staff, principal, lead]
+  # Role families in rough order of preference.
+  families:
+    - AI / agent platform engineering
+    - Infrastructure / platform
+    - Backend
+  avoid_titles: [sales, recruiter, support engineer]
+
+# Anything else that should make a posting a hard no or a plus.
+dealbreakers: []
+nice_to_haves: []
+
+# How tailored materials should be produced.
+materials:
+  resume_pages: 1                    # 1 or 2
+  cover_letter: when_requested       # always | when_requested | never
+  tone: direct, specific, no buzzwords
