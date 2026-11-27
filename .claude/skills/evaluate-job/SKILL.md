@@ -26,22 +26,39 @@ Run `scout prefs` once; if it reports `unset:` values, mention them in the repor
 
 ## Steps
 
-### 1. Capture the posting
+### 1. Prep the posting (script, not tokens)
 
-- URL given: fetch the page (web-fetch). ATS pages (Ashby, Greenhouse, Lever,
-  Workday) often have a JSON endpoint that's cleaner than the HTML — prefer it.
-  LinkedIn URLs: do not fetch; ask the user to paste the text.
-- Check the tracker first: `scout apps list`. If the URL or company+role is
-  already there, say so and continue from its folder instead of duplicating.
-  Match on **company** too: a `rejected` entry at the same company is a flag.
-  Say when it was, whether the new role is a clearly different family or
-  level, and that many companies have a re-apply cool-off. Check the company's
-  stated policy if one is public. Applying again is the operator's call.
-- `scout apps add "<Company>" "<Role>" --url <url>` → prints the folder.
-- Save the posting verbatim to `<folder>/posting.md` (title, company, location
-  text exactly as written, pay text, full description, URL, date fetched).
+```bash
+cd ~/Code/scout   # the repo
+PYTHONPATH=src python3 -m scout.cli prep <posting-url>            # Ashby, Greenhouse, Lever
+PYTHONPATH=src python3 -m scout.cli prep <url> --org <board-slug> # career page hiding the slug
+PYTHONPATH=src python3 -m scout.cli prep --text pasted.txt --company "<Co>" --role "<Role>"  # LinkedIn etc.
+```
+
+It fetches the posting from the ATS API and registers it in the tracker (or
+reuses the existing entry). It writes `posting.md` verbatim and a short
+**`brief.md`**: stated location, pay and employment facts, the experience lines,
+the India bucket and preference tier, your tracker history at the company, its
+other open roles in India, and whether a research cache exists. **Read
+`brief.md` and do not redo any of it.** Open `posting.md` only for the skills
+match and the tailoring.
+
+- LinkedIn and other unfetchable URLs: never fetch them; ask for the pasted text
+  and use `--text`.
+- If prep can't parse the URL (Workday, custom ATS), fetch the page once,
+  save the text to a file and use `--text`.
+- History shows a `rejected` entry at the company: flag it. Say when, whether the
+  new role is a clearly different family or level, and that many companies have
+  a re-apply cool-off. Applying again is the operator's call.
 
 ### 2. Research (cite every source)
+
+**Check the research cache first**: `~/.config/scout/research/<company>.md`,
+named in brief.md. If it's under ~60 days old and covers the level, reuse it
+and only search for what's missing. After researching, write or extend it with
+facts that outlive this posting: pay bands by level and country with sources,
+remote/India policy and entity, layoffs, re-apply rules. Keep it under ~60
+lines and date every entry.
 
 Run the searches for this step and 2a **in parallel**: send independent web
 searches and page fetches in one message rather than one at a time.
@@ -54,9 +71,8 @@ Answer each, with links; mark anything unverified as **unverified**:
   Look in the posting body, the ATS location fields, and the company's careers
   page for remote policy. Can they hire in India at all (Indian entity, EOR like
   Deel/Remote.com, contractor)? Past India-based remote hires are evidence.
-  List the locations of the company's **other open reqs** too (for Ashby,
-  `api.ashbyhq.com/posting-api/job-board/<org>?includeCompensation=true` returns
-  the whole board). If none mention the operator's country, say so.
+  brief.md lists the company's other open roles in India. If there are none,
+  say so.
 - **Pay** — always researched, even when the posting states a range (a US range
   on a role open to India often doesn't apply to India hires). See step 2a.
 - **Employment type.** Full-time, contract, contract-to-hire; contract length and
@@ -67,6 +83,11 @@ Answer each, with links; mark anything unverified as **unverified**:
 - **Working hours.** Required overlap with another time zone ("6h overlap with
   PST"). Convert it to the operator's local time and state the clock hours. Judge
   it against `working_hours` in preferences if set; otherwise flag it.
+- **Role type and required experience.** Engineering, post-sales (forward
+  deployed, consulting) or pre-sales (solutions architect, sales engineer: sales
+  org, account executives, variable pay). Quote the minimum years the posting
+  asks for, by kind (e.g. "10+ years pre-sales"), and check them against
+  `dealbreakers` and `roles.families`.
 - **Screening questions.** LinkedIn "requirements added by the job poster" (e.g.
   "7+ years of React") act as filters. Answer them honestly from the profile in
   answers.md and say in fit.md if one will likely screen the operator out.
@@ -191,6 +212,27 @@ In chat, short:
 - open questions and any `unset:` preferences
 - next step for the user: review, submit by hand, then
   `scout apps set <id> --status applied`
+
+## Running several evaluations (token budget)
+
+Each evaluation should cost tens of thousands of tokens, not hundreds:
+
+- **Never use `fork` subagents for this.** A fork copies the whole parent
+  conversation, often 250k+ tokens, before it starts.
+- Run `scout prep` for every posting first, in the main session. It's cheap,
+  and it keeps tracker writes sequential (`applications.yaml` is rewritten
+  whole, so parallel writers can lose entries).
+- Then launch one **fresh `general-purpose` agent per posting**, in parallel,
+  with only this brief:
+
+  > Evaluate the job in `<folder>` following
+  > `~/Code/scout/.claude/skills/evaluate-job/SKILL.md` from step 2. Read
+  > `<folder>/brief.md`, `~/.config/scout/preferences.yaml` and
+  > `~/.config/scout/profile.md`. Do not run `scout apps add/set`. Reply in ≤10
+  > lines: verdict, reason, pay estimate + confidence, files written + page
+  > count, open questions, suggested `--fit`.
+
+- The parent applies each reply with `scout apps set` and summarises.
 
 ## After the user applies
 

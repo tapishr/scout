@@ -368,12 +368,19 @@ Everything personal lives in a **private directory** — `$SCOUT_HOME`, default
 | `applications.yaml` | Tracker, managed by `scout apps` | — |
 | `applications/<id>/` | posting.md, fit.md, resume.html/pdf, cover-letter.md, answers.md | `templates/resume.html` |
 
-Code: `src/scout/private.py` (dir resolution, preference validation, `Tracker`),
+Code: `src/scout/prep.py` (`scout prep <url>`: fetches one posting from the
+Ashby/Greenhouse/Lever API, registers it, and writes `posting.md` plus a short
+`brief.md` with the deterministic facts, so an evaluation agent doesn't spend
+tokens re-deriving them), `src/scout/private.py` (dir resolution, preference validation, `Tracker`),
 `src/scout/pdf.py` (headless-Chrome HTML→PDF with page count). CLI:
 `scout prefs`, `scout apps list|add|set|dir`, `scout pdf`. The digest flags a
 disappeared posting whose URL matches an `applied`/`interviewing` application.
 
 The per-posting workflow is a project skill: `.claude/skills/evaluate-job/SKILL.md`.
+Company research is cached in `~/.config/scout/research/<company>.md` and reused
+across roles. Run evaluations as fresh agents with a short brief, never as
+forks. A fork copies the whole conversation, and that is what made early
+evaluations cost ~300k tokens each.
 When the operator corrects a verdict or a tailoring choice, fix the skill or the
 private preferences so the next run gets it right.
 

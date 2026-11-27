@@ -74,6 +74,15 @@ def build_parser() -> argparse.ArgumentParser:
     dir_cmd = apps_sub.add_parser("dir", help="print (and create) an application's folder")
     dir_cmd.add_argument("id")
 
+    prep_cmd = sub.add_parser(
+        "prep", help="fetch, register and brief one posting before evaluating it"
+    )
+    prep_cmd.add_argument("url", nargs="?", help="Ashby, Greenhouse or Lever posting URL")
+    prep_cmd.add_argument("--org", help="board slug, when the URL doesn't show it")
+    prep_cmd.add_argument("--text", help="file with pasted posting text (e.g. from LinkedIn)")
+    prep_cmd.add_argument("--company", help="company name (required with --text)")
+    prep_cmd.add_argument("--role", help="role title (required with --text)")
+
     pdf_cmd = sub.add_parser("pdf", help="render an HTML resume to PDF with headless Chrome")
     pdf_cmd.add_argument("html")
     pdf_cmd.add_argument("-o", "--output", help="default: same name with .pdf")
@@ -199,6 +208,22 @@ def _cmd_apps(args: argparse.Namespace) -> int:
     return 2
 
 
+def _cmd_prep(args: argparse.Namespace) -> int:
+    from .prep import prep
+
+    app_id, folder = prep(
+        load_config(args.config),
+        _maybe_preferences(),
+        url=args.url,
+        org=args.org,
+        text_file=args.text,
+        company=args.company,
+        role=args.role,
+    )
+    print(f"{app_id}\n{folder / 'brief.md'}")
+    return 0
+
+
 def _cmd_pdf(args: argparse.Namespace) -> int:
     from .pdf import render_pdf
 
@@ -220,6 +245,7 @@ def main(argv: list[str] | None = None) -> int:
         "prefs": _cmd_prefs,
         "apps": _cmd_apps,
         "pdf": _cmd_pdf,
+        "prep": _cmd_prep,
     }
     handler = handlers.get(args.command or "run")
     if handler is None:

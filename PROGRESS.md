@@ -70,3 +70,14 @@ config.yaml, so the test reaches for IMAP. Not fixed here.
 - excluding_regions gained "us", US states/metros and more countries: "Remote -
   US" and "Remote - California" were reading as country-less remote and crowding
   the check-eligibility tier (192 → 170, most of the rest are genuinely unclear).
+
+## 2026-11-27 — cheaper evaluations
+
+Evaluations were costing ~300k tokens each. Nearly all of it was the fork
+subagents copying the parent conversation, not the work itself. Added
+`scout prep` (prep.py, 10 tests) to do the deterministic half: ATS fetch,
+registration, company history, other India roles, experience lines, preference
+tier. Added a per-company research cache. The skill now runs evaluations as
+fresh agents with a short brief. Greenhouse descriptions arrive HTML-escaped:
+unescape before strip_html, and pass a large limit, since strip_html defaults
+to 2,000 characters.

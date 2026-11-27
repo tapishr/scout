@@ -203,6 +203,7 @@ scout prefs                       # validate; lists anything left unset
 scout apps add "Acme" "Staff Engineer" --url https://…
 scout apps set acme-staff-engineer --status applied
 scout apps list
+scout prep <posting-url>          # fetch + register one posting, write a short brief
 scout pdf path/to/resume.html     # HTML → PDF, prints the page count
 ```
 
