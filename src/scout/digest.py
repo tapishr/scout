@@ -112,7 +112,7 @@ def _render_by_fit(
     for scouted in jobs:
         if scouted.classification.bucket is Bucket.EXCLUDED:
             continue
-        fit = assess(scouted, prefs, cities)
+        fit = assess(scouted, prefs, cities, now)
         tiers[fit.tier].append((scouted, fit))
 
     out: list[str] = []

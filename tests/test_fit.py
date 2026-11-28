@@ -68,6 +68,19 @@ def test_low_priority_titles_demoted_not_dropped(config):
     assert fit.tier == "low" and "low-priority list" in fit.reasons[-1]
 
 
+def test_stale_posting_ranked_one_step_down(config):
+    prefs = {**PREFS, "postings": {"stale_after_days": 90}}
+    now = datetime(2026, 11, 28, tzinfo=timezone.utc)
+    old = _job(locations=["Remote, India"], posted_at=datetime(2026, 7, 1, tzinfo=timezone.utc))
+    fresh = _job(locations=["Remote, India"], posted_at=datetime(2026, 11, 1, tzinfo=timezone.utc))
+    cities = list(config.geography.india_office_cities)
+    stale_fit = assess(ScoutedJob(old, classify(old, config)), prefs, cities, now)
+    assert stale_fit.tier == "priority-2" and "open 150 days" in stale_fit.reasons[-1]
+    assert assess(ScoutedJob(fresh, classify(fresh, config)), prefs, cities, now).tier == (
+        "priority-1"
+    )
+
+
 def test_stated_pay_below_floor_fails(config):
     fit = _fit(config, _job(locations=["Remote, India"], compensation="$60K – $90K"))
     assert fit.tier == "fails" and "under your $100k floor" in fit.reasons[-1]

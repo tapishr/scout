@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 from .filters import (
@@ -109,7 +110,12 @@ def _cities_in(blob: str, cities: list[str]) -> list[str]:
     return found
 
 
-def assess(scouted: ScoutedJob, prefs: dict[str, Any], office_cities: list[str]) -> Fit:
+def assess(
+    scouted: ScoutedJob,
+    prefs: dict[str, Any],
+    office_cities: list[str],
+    now: datetime | None = None,
+) -> Fit:
     """Place one posting in a preference tier, with the reasons a reader needs."""
     job, cls = scouted.job, scouted.classification
     blob = job.location_blob
@@ -185,6 +191,15 @@ def assess(scouted: ScoutedJob, prefs: dict[str, Any], office_cities: list[str])
     if hits and fit.tier in ("priority-1", "priority-2", "check"):
         fit.tier = "low"
         reasons.append(f"title matches your low-priority list ({hits[0]})")
+    stale_after = (prefs.get("postings") or {}).get("stale_after_days")
+    age = job.age_days(now)
+    if stale_after and age is not None and age > stale_after and job.source != "email":
+        # A req open for months is usually evergreen, a pipeline, or already
+        # filled in all but name. Rank it one step down; still listed.
+        demote = {"priority-1": "priority-2", "priority-2": "check", "check": "low"}
+        if fit.tier in demote:
+            fit.tier = demote[fit.tier]
+            reasons.append(f"open {age} days (over {stale_after}) — ranked one step down")
     if cls.is_talent_pool:
         reasons.append("looks like a talent pool")
     fit.reasons.extend(reasons)

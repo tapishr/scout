@@ -251,7 +251,8 @@ def render_brief(
         f"- Location: {', '.join(job.locations) or 'not stated'}"
         + (f" · remote flag: {job.remote_flag}" if job.remote_flag is not None else ""),
         f"- Pay stated: {job.compensation or 'none'}",
-        f"- Posted: {job.posted_at.date() if job.posted_at else 'unknown'}",
+        f"- Posted: {job.posted_at.date() if job.posted_at else 'unknown'}"
+        + (f" ({job.age_days()} days ago)" if job.posted_at else ""),
     ]
     out += [f"- {k}: {v}" for k, v in facts.items() if v]
     asks = experience_asks(description)

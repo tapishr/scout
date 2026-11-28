@@ -76,6 +76,10 @@ working_hours:
   latest_regular_end: null          # e.g. "23:00" — no regular work after this, local time
   max_overlap_hours: {}             # e.g. {PST: 3, EST: 4}
 
+# Rank postings older than this one step lower (null = off).
+postings:
+  stale_after_days: 90
+
 roles:
   seniority: [senior, staff, principal, lead]
   # Role families in rough order of preference.

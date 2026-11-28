@@ -45,6 +45,10 @@ match and the tailoring.
 
 - LinkedIn and other unfetchable URLs: never fetch them; ask for the pasted text
   and use `--text`.
+- To find a company's own copy of a posting, use web search and the company's
+  public job listing or search page. Never guess or enumerate posting IDs, and
+  never script around a careers site's search: that is scraping, not reading.
+  If the copy can't be found, evaluate from the text the user gave and say so.
 - If prep can't parse the URL (Workday, custom ATS), fetch the page once,
   save the text to a file and use `--text`.
 - History shows a `rejected` entry at the company: flag it. Say when, whether the
@@ -93,6 +97,10 @@ Answer each, with links; mark anything unverified as **unverified**:
   answers.md and say in fit.md if one will likely screen the operator out.
 - **Company tier and health.** Stage, funding, headcount trend, recent layoffs —
   needed for `company_tiers` on India-based roles.
+- **Posting age.** brief.md shows days since posting. Over
+  `postings.stale_after_days` (preferences) the req is probably evergreen, a
+  pipeline, or effectively filled: lower the verdict one step (strong→good,
+  good→weak) unless it was clearly re-opened or updated recently, and say so.
 - **Requisition liveness.** Posting age, whether it's still on the ATS, talent-pool
   wording ("does not guarantee employment").
 
