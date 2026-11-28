@@ -60,6 +60,14 @@ def test_arrangement_tiers(config, locations, remote, tier):
     assert _fit(config, _job(locations=locations, remote_flag=remote)).tier == tier
 
 
+def test_low_priority_titles_demoted_not_dropped(config):
+    prefs = {**PREFS, "roles": {"low_priority_titles": ["solutions architect"]}}
+    job = _job(title="Senior Solutions Architect", locations=["Mumbai, India"])
+    scouted = ScoutedJob(job=job, classification=classify(job, config))
+    fit = assess(scouted, prefs, list(config.geography.india_office_cities))
+    assert fit.tier == "low" and "low-priority list" in fit.reasons[-1]
+
+
 def test_stated_pay_below_floor_fails(config):
     fit = _fit(config, _job(locations=["Remote, India"], compensation="$60K – $90K"))
     assert fit.tier == "fails" and "under your $100k floor" in fit.reasons[-1]

@@ -43,6 +43,13 @@ def test_shipped_template_is_valid(home):
     assert unset_preferences(prefs) == ["compensation.bands[1].min (home-country)"]
 
 
+def test_malformed_preferences_is_a_config_error(home):
+    home.mkdir()
+    (home / "preferences.yaml").write_text("roles:\n  - a\n  b: c: d\n")
+    with pytest.raises(ConfigError, match="not valid YAML"):
+        load_preferences(home)
+
+
 def test_missing_preferences_names_the_path(home):
     with pytest.raises(ConfigError, match="preferences.example.yaml"):
         load_preferences(home)

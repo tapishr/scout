@@ -81,8 +81,13 @@ def load_preferences(home: str | Path | None = None) -> dict[str, Any]:
         raise ConfigError(
             f"no preferences at {path} — copy preferences.example.yaml there and edit it"
         )
-    with open(path, encoding="utf-8") as handle:
-        data = yaml.safe_load(handle) or {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = yaml.safe_load(handle) or {}
+    except yaml.YAMLError as exc:
+        # Surface as ConfigError so a daily run warns and renders without
+        # preferences instead of crashing on a hand-edit typo.
+        raise ConfigError(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
         raise ConfigError(f"{path}: top level must be a mapping")
     validate_preferences(data, source=str(path))

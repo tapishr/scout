@@ -24,7 +24,7 @@ from .filters import (
 from .models import Bucket, ScoutedJob
 
 #: Tiers, best first. ``fails`` and ``unlikely`` are still printed.
-TIER_ORDER = ["priority-1", "priority-2", "check", "unlikely", "fails"]
+TIER_ORDER = ["priority-1", "priority-2", "check", "low", "unlikely", "fails"]
 
 _INDIA_CITY_ALIASES = {
     "bangalore": "bengaluru",
@@ -171,6 +171,11 @@ def assess(scouted: ScoutedJob, prefs: dict[str, Any], office_cities: list[str])
             )
         elif low >= floor:
             reasons.append("stated range clears your floor (it may be a US band)")
+    low_terms = (prefs.get("roles") or {}).get("low_priority_titles") or []
+    hits = [t for t in low_terms if re.search(rf"\b{re.escape(t)}\b", job.title or "", re.I)]
+    if hits and fit.tier in ("priority-1", "priority-2", "check"):
+        fit.tier = "low"
+        reasons.append(f"title matches your low-priority list ({hits[0]})")
     if cls.is_talent_pool:
         reasons.append("looks like a talent pool")
     fit.reasons.extend(reasons)

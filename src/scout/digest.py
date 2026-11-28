@@ -88,11 +88,12 @@ FIT_HEADINGS = {
     "priority-1": ("Top priority for you", "Matches a priority-1 arrangement in your preferences."),
     "priority-2": ("Acceptable, lower priority", "Matches a lower-priority arrangement."),
     "check": ("Check eligibility", "Could fit; the posting leaves the deciding fact unstated."),
+    "low": ("Low priority for you", "Titles on your low-priority list (e.g. pre-sales)."),
     "unlikely": ("Unlikely: remote, but restricted elsewhere", "Listed so nothing is hidden."),
     "fails": ("Fails your preferences", "Listed so nothing is hidden; the reason is on each line."),
 }
 #: Tiers rendered as one line each: long, and rarely worth a full entry.
-_COMPACT_TIERS = {"unlikely", "fails"}
+_COMPACT_TIERS = {"low", "unlikely", "fails"}
 
 
 def _render_by_fit(

@@ -267,7 +267,13 @@ def fetch(client: PoliteClient, config: Config) -> list[Job]:  # noqa: ARG001 â€
     since = (datetime.now(timezone.utc) - timedelta(days=max_age_days)).strftime("%d-%b-%Y")
 
     jobs: list[Job] = []
-    conn = imaplib.IMAP4_SSL(host, int(secret("SCOUT_IMAP_PORT", "993") or 993))
+    # Without a timeout, a socket that dies mid-read (e.g. the laptop sleeps
+    # during a scheduled run) blocks forever; this hung a daily run for hours.
+    conn = imaplib.IMAP4_SSL(
+        host,
+        int(secret("SCOUT_IMAP_PORT", "993") or 993),
+        timeout=config.http.timeout_seconds,
+    )
     try:
         conn.login(user, password)
         conn.select(f'"{folder}"', readonly=True)
