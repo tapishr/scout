@@ -171,6 +171,15 @@ def assess(scouted: ScoutedJob, prefs: dict[str, Any], office_cities: list[str])
             )
         elif low >= floor:
             reasons.append("stated range clears your floor (it may be a US band)")
+    if (
+        job.source == "email"
+        and not cls.seniority_match
+        and fit.tier in ("priority-1", "priority-2")
+    ):
+        # Alerts bypass the title filters, so without this a junior title
+        # outranks every senior role found on a company board.
+        fit.tier = "check"
+        reasons.append("alert title has no seniority word — check the level")
     low_terms = (prefs.get("roles") or {}).get("low_priority_titles") or []
     hits = [t for t in low_terms if re.search(rf"\b{re.escape(t)}\b", job.title or "", re.I)]
     if hits and fit.tier in ("priority-1", "priority-2", "check"):

@@ -99,6 +99,14 @@ def test_alert_email_bypasses_title_filters(config):
     assert _fit(config, job).tier == "check"
 
 
+def test_alert_email_without_seniority_is_check_not_top(config):
+    job = _job(title="Software Engineer", source="email", locations=["India (Remote)"])
+    fit = _fit(config, job)
+    assert fit.tier == "check" and "seniority" in fit.reasons[-1]
+    senior = _job(title="Senior AI Engineer", source="email", locations=["India (Remote)"])
+    assert _fit(config, senior).tier == "priority-1"
+
+
 def test_alert_email_still_honours_title_exclusions(config):
     assert classify(_job(title="Senior Sales Engineer", source="email"), config).bucket is (
         Bucket.EXCLUDED

@@ -92,6 +92,19 @@ def _blocks(html: str) -> list[str]:
     return [t for t in (_text(chunk) for chunk in marked.split(_SEP)) if t]
 
 
+def _company_location_after(body: str, url: str) -> tuple[str, list[str]]:
+    """Read the "<company> · <location>" block that follows a title link."""
+    start = body.find(url)
+    end = body.find("</a>", start) if start >= 0 else -1
+    if end < 0:
+        return "", []
+    for block in _blocks(body[end + 4 : end + 4000])[:4]:
+        if "·" in block:
+            company, _, location = block.partition("·")
+            return company.strip(), [location.strip()] if location.strip() else []
+    return "", []
+
+
 def _indeed_job_id(url: str) -> str:
     """Indeed carries the posting id in the ``jk`` query parameter."""
     return (parse_qs(urlparse(url).query).get("jk") or [""])[0]
@@ -220,19 +233,31 @@ def parse_message(raw: bytes, received: datetime | None = None) -> list[Job]:
                     posted_at=stamp,
                 )
             )
+        # A posting is linked several times (company logo, title, button), each
+        # with different tracking params. The logo link comes first and has no
+        # text, so taking the first link per job id lost every posting in
+        # LinkedIn's "job alert digest" emails. Pick the best text per job id.
+        linkedin: dict[str, tuple[str, str]] = {}
         for match in LINKEDIN_LINK.finditer(body):
             url, job_id = match.group(0), match.group(1)
+            text = _title_for(url, titles)
+            if job_id not in linkedin or len(text) > len(linkedin[job_id][1]):
+                linkedin[job_id] = (url, text)
+        for job_id, (url, anchor) in linkedin.items():
             if job_id in seen:
                 continue
             seen.add(job_id)
             # LinkedIn anchor text is "<title><company> · <location>". The
             # title/company boundary has no separator and is not recoverable,
             # but the location is — and location is what the India filter needs.
-            anchor = _title_for(url, titles)
             title, _, tail = anchor.partition("·")
             title = title.strip() or anchor
             company = ""
             locations = [tail.strip()] if tail.strip() else []
+            if not tail.strip():
+                # Digest layout: the anchor holds only the title, and the next
+                # block reads "<company> · <location>".
+                company, locations = _company_location_after(body, url)
             jobs.append(
                 Job(
                     source="email",

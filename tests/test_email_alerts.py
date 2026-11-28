@@ -64,20 +64,23 @@ class TestLinkedIn:
 
     def test_title_is_the_longest_anchor_not_the_button(self) -> None:
         """Each job is linked by a logo, the title, and a 'View job' button."""
-        job = next(j for j in parse_message(_load("linkedin_alert.eml"))
-                   if j.external_id == "4123456789")
+        job = next(
+            j for j in parse_message(_load("linkedin_alert.eml")) if j.external_id == "4123456789"
+        )
         assert job.title.startswith("Principal Infrastructure Engineer")
         assert "View job" not in job.title
 
     def test_location_is_split_off_the_middot(self) -> None:
-        job = next(j for j in parse_message(_load("linkedin_alert.eml"))
-                   if j.external_id == "4123456789")
+        job = next(
+            j for j in parse_message(_load("linkedin_alert.eml")) if j.external_id == "4123456789"
+        )
         assert job.locations == ["India (Remote)"]
 
     def test_location_feeds_the_india_filter(self) -> None:
         """The whole point of recovering location from the anchor text."""
-        job = next(j for j in parse_message(_load("linkedin_alert.eml"))
-                   if j.external_id == "4987654321")
+        job = next(
+            j for j in parse_message(_load("linkedin_alert.eml")) if j.external_id == "4987654321"
+        )
         assert "pune" in job.location_blob
 
 
@@ -87,15 +90,19 @@ class TestGeneral:
         assert job.posted_at is not None and job.posted_at.year == 2026
 
     def test_malformed_date_costs_the_age_not_the_posting(self) -> None:
-        raw = (b"From: a@b.c\nSubject: Staff Engineer @ Globex\n"
-               b"Content-Type: text/html\n\n"
-               b'<a href="https://www.linkedin.com/comm/jobs/view/999/">Staff Engineer</a>')
+        raw = (
+            b"From: a@b.c\nSubject: Staff Engineer @ Globex\n"
+            b"Content-Type: text/html\n\n"
+            b'<a href="https://www.linkedin.com/comm/jobs/view/999/">Staff Engineer</a>'
+        )
         jobs = parse_message(raw)
         assert len(jobs) == 1 and jobs[0].posted_at is None
 
     def test_untitled_links_are_dropped(self) -> None:
-        raw = (b"From: a@b.c\nSubject: x\nContent-Type: text/html\n\n"
-               b'<a href="https://www.linkedin.com/comm/jobs/view/999/"></a>')
+        raw = (
+            b"From: a@b.c\nSubject: x\nContent-Type: text/html\n\n"
+            b'<a href="https://www.linkedin.com/comm/jobs/view/999/"></a>'
+        )
         assert parse_message(raw) == []
 
     def test_keys_are_distinct_across_providers(self) -> None:
@@ -113,3 +120,37 @@ class TestGeneral:
         monkeypatch.setattr("scout.fetchers.email_alerts.secret", lambda n, d=None: d)
         with pytest.raises(EmailConfigError, match="SCOUT_IMAP_HOST"):
             fetch(None, config)
+
+
+def test_linkedin_digest_layout_logo_link_first():
+    """LinkedIn "job alert digest": each posting is linked first by a textless
+    company logo, then by the title, and "<company> · <location>" sits in the
+    block after the title link. Taking the first link per job id lost all of
+    them (synthetic copy of the real structure)."""
+    from scout.fetchers.email_alerts import parse_message
+
+    def job(jid, title, company, location):
+        base = f"https://www.linkedin.com/comm/jobs/view/{jid}/?trk=digest"
+        return (
+            f'<tr><td><a href="{base}-company_logo_0_jobid_{jid}"><img alt=""></a></td>'
+            f'<td><a href="{base}-job_posting_0_jobid_{jid}"><p>{title}</p></a>'
+            f"<p>{company} · {location}</p></td></tr>"
+        )
+
+    html = (
+        "<table>"
+        + job(111, "Founding Engineer", "Acme", "India (Remote)")
+        + job(222, "Staff Engineer", "Globex", "Bengaluru (Remote)")
+        + "</table>"
+    )
+    raw = (
+        "From: LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>\r\n"
+        "Subject: Acme Founding Engineer\r\n"
+        "Date: Sat, 28 Nov 2026 05:58:51 +0000\r\n"
+        "Content-Type: text/html; charset=utf-8\r\n\r\n" + html
+    ).encode()
+    jobs = parse_message(raw)
+    assert [(j.title, j.company, j.locations) for j in jobs] == [
+        ("Founding Engineer", "Acme", ["India (Remote)"]),
+        ("Staff Engineer", "Globex", ["Bengaluru (Remote)"]),
+    ]
