@@ -154,6 +154,7 @@ def render(
     dead_urls: list[str] | None = None,
     applied_urls: Mapping[str, Any] | None = None,
     prefs: Mapping[str, Any] | None = None,
+    applications: list[tuple[Any, str]] | None = None,
     now: datetime | None = None,
 ) -> str:
     """Render the digest as markdown.
@@ -226,6 +227,14 @@ def render(
             if app is not None:
                 line += f"  ⚠ **you applied** (`{app.id}`, {app.status})"
             out.append(line)
+        out.append("")
+
+    if applications:
+        flagged = [pair for pair in applications if pair[1].startswith("⚠")]
+        out.append(f"## Your applications ({len(applications)}, {len(flagged)} need a look)")
+        out.append("")
+        for app, state in sorted(applications, key=lambda p: (not p[1].startswith("⚠"), p[0].id)):
+            out.append(f"- **{app.role}** — {app.company} ({app.status}): {state}")
         out.append("")
 
     if not result.new and not result.disappeared:

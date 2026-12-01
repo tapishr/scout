@@ -32,6 +32,12 @@ class RunOutcome:
     sources_ok: list[str]
     sources_failed: dict[str, str]
     dead_urls: list[str] = field(default_factory=list)
+    #: (source, org, external_id) of every posting fetched, whatever its bucket.
+    #: Applications are checked against this, not the snapshot: the snapshot
+    #: keeps only reportable postings, so a filtered-out posting you applied to
+    #: could vanish unnoticed.
+    seen_ids: set[tuple[str, str, str]] = field(default_factory=set)
+
 
 #: Buckets kept in the snapshot and reported. ``EXCLUDED`` jobs are dropped from
 #: the snapshot: persisting tens of thousands of irrelevant postings would bloat
@@ -121,4 +127,5 @@ def run(
         sources_ok=sources_ok,
         sources_failed=sources_failed,
         dead_urls=list(getattr(client, "dead_urls", [])),
+        seen_ids={(j.source, j.org.lower(), j.external_id) for j in raw_jobs},
     )

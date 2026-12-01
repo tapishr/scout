@@ -166,3 +166,23 @@ def test_digest_flags_disappeared_application(config, home):
 def test_count_pages():
     pdf = b"<< /Type /Pages /Kids [1 0 R 2 0 R] >> << /Type /Page >> << /Type/Page >>"
     assert count_pages(pdf) == 2
+
+
+def test_application_checks(home):
+    from scout.private import application_checks
+
+    tracker = Tracker(home)
+    tracker.add("Acme", "Staff", "https://jobs.ashbyhq.com/acme/aaa", status="applied")
+    tracker.add("Acme", "Lead", "https://jobs.ashbyhq.com/acme/bbb", status="applied")
+    tracker.add("Initech", "SWE", "https://www.linkedin.com/jobs/view/1/", status="applied")
+    tracker.add("Acme", "Old", "https://jobs.ashbyhq.com/acme/ccc", status="rejected")
+    checks = dict(
+        (a.role, s)
+        for a, s in application_checks(
+            tracker.load(), {("ashby", "acme", "aaa")}, {"ashby": {"Acme"}}, ["ashby"]
+        )
+    )
+    assert checks["Staff"] == "still listed"
+    assert checks["Lead"].startswith("⚠ no longer listed")
+    assert "can't check" in checks["SWE"]
+    assert "Old" not in checks  # only live applications are checked

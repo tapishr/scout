@@ -236,6 +236,12 @@ sources:
     enabled: true
     folder: "INBOX"
     max_age_days: 7
+    timeout_seconds: 90   # per IMAP operation; separate from http.timeout_seconds
+    # Only mail from these senders is downloaded (substring match on From).
+    senders:
+      - jobalerts-noreply@linkedin.com
+      - jobs-noreply@linkedin.com
+      - indeed.com
 
 output:
   max_suspicious: 40   # cap the low-priority section so the digest stays skimmable

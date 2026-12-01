@@ -241,3 +241,37 @@ def tracked_urls(home: str | Path | None = None) -> dict[str, Application]:
     except (OSError, yaml.YAMLError, TypeError):
         return {}
     return {a.url: a for a in apps if a.url and a.status in LIVE_STATUSES}
+
+
+def application_checks(
+    apps: list[Application],
+    seen_ids: set[tuple[str, str, str]],
+    polled: dict[str, set[str]],
+    sources_ok: list[str],
+) -> list[tuple[Application, str]]:
+    """Whether each live application's posting is still listed.
+
+    ``polled`` maps an ATS source to the org slugs it polled this run. Only
+    postings on a polled board can be checked; the rest say so rather than
+    pretend. Never raises: a malformed URL just can't be checked.
+    """
+    from .prep import parse_ref
+
+    out: list[tuple[Application, str]] = []
+    for app in apps:
+        if app.status not in LIVE_STATUSES:
+            continue
+        try:
+            ref = parse_ref(app.url) if app.url else None
+        except ConfigError:
+            ref = None
+        orgs = {o.lower() for o in polled.get(ref.ats, set())} if ref else set()
+        if ref is None or ref.org.lower() not in orgs:
+            out.append((app, "not on a board scout polls — can't check"))
+        elif ref.ats not in sources_ok:
+            out.append((app, f"{ref.ats} failed this run — not checked"))
+        elif (ref.ats, ref.org.lower(), ref.job_id) in seen_ids:
+            out.append((app, "still listed"))
+        else:
+            out.append((app, "⚠ no longer listed — pulled, filled, or the board moved"))
+    return out

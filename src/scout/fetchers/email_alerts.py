@@ -274,6 +274,28 @@ def parse_message(raw: bytes, received: datetime | None = None) -> list[Job]:
     return [j for j in jobs if j.title]
 
 
+#: Alert senders searched for when ``sources.email.senders`` is not set.
+DEFAULT_SENDERS = [
+    "jobalerts-noreply@linkedin.com",
+    "jobs-noreply@linkedin.com",
+    "indeed.com",
+]
+
+
+def sender_query(senders: list[str]) -> list[str]:
+    """IMAP criteria matching mail from any of ``senders``.
+
+    IMAP's OR takes exactly two keys, so n senders nest as
+    ``OR FROM a OR FROM b FROM c``.
+    """
+    if not senders:
+        return []
+    tokens = ["FROM", f'"{senders[-1]}"']
+    for sender in reversed(senders[:-1]):
+        tokens = ["OR", "FROM", f'"{sender}"', *tokens]
+    return tokens
+
+
 def fetch(client: PoliteClient, config: Config) -> list[Job]:  # noqa: ARG001 â€” IMAP, not HTTP
     """Read recent alert emails from the configured folder and normalise them."""
     settings = config.source("email")
@@ -294,15 +316,22 @@ def fetch(client: PoliteClient, config: Config) -> list[Job]:  # noqa: ARG001 â€
     jobs: list[Job] = []
     # Without a timeout, a socket that dies mid-read (e.g. the laptop sleeps
     # during a scheduled run) blocks forever; this hung a daily run for hours.
+    senders = settings.get("senders") or DEFAULT_SENDERS
+    # Without a timeout, a socket that dies mid-read (e.g. the laptop sleeps
+    # during a scheduled run) blocks forever. It is separate from the HTTP
+    # timeout: one mail download can legitimately take longer than an API call.
     conn = imaplib.IMAP4_SSL(
         host,
         int(secret("SCOUT_IMAP_PORT", "993") or 993),
-        timeout=config.http.timeout_seconds,
+        timeout=float(settings.get("timeout_seconds", 90)),
     )
     try:
         conn.login(user, password)
         conn.select(f'"{folder}"', readonly=True)
-        status, data = conn.search(None, "SINCE", since)
+        # Ask the server for alert mail only. Searching by date alone downloaded
+        # every message in the window (213 for 31 alerts), which was slow enough
+        # to time out, and read far more of the mailbox than scout needs.
+        status, data = conn.search(None, "SINCE", since, *sender_query(senders))
         if status != "OK":
             return []
         for num in (data[0] or b"").split():

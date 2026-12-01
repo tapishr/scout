@@ -154,3 +154,20 @@ def test_linkedin_digest_layout_logo_link_first():
         ("Founding Engineer", "Acme", ["India (Remote)"]),
         ("Staff Engineer", "Globex", ["Bengaluru (Remote)"]),
     ]
+
+
+def test_sender_query_nests_or_for_imap():
+    from scout.fetchers.email_alerts import sender_query
+
+    assert sender_query(["a@x", "b@y", "c.com"]) == [
+        "OR",
+        "FROM",
+        '"a@x"',
+        "OR",
+        "FROM",
+        '"b@y"',
+        "FROM",
+        '"c.com"',
+    ]
+    assert sender_query(["only@x"]) == ["FROM", '"only@x"']
+    assert sender_query([]) == []

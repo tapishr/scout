@@ -113,6 +113,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         dead_urls=outcome.dead_urls,
         applied_urls=tracked_urls(),
         prefs=_maybe_preferences(),
+        applications=_application_checks(config, outcome),
         show_excluded=args.show_excluded,
         now=datetime.now(timezone.utc),
     )
@@ -127,6 +128,21 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print(digest)
     # A run where every source failed is a failed run, and should wake a cron job.
     return 1 if outcome.sources_failed and not outcome.sources_ok else 0
+
+
+def _application_checks(config, outcome) -> list | None:
+    """Live applications against everything fetched this run; never fails a run."""
+    from .private import application_checks
+
+    try:
+        apps = Tracker().load()
+    except Exception:  # noqa: BLE001 — a broken tracker must not break the digest
+        return None
+    polled = {
+        name: set(config.source(name).get("orgs") or [])
+        for name in ("ashby", "greenhouse", "lever")
+    }
+    return application_checks(apps, outcome.seen_ids, polled, outcome.sources_ok) or None
 
 
 def _maybe_preferences() -> dict | None:
