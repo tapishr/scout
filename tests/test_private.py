@@ -186,3 +186,10 @@ def test_application_checks(home):
     assert checks["Lead"].startswith("⚠ no longer listed")
     assert "can't check" in checks["SWE"]
     assert "Old" not in checks  # only live applications are checked
+
+
+def test_update_notes_only_keeps_status(home):
+    tracker = Tracker(home)
+    tracker.add("Acme", "Engineer", "https://x/1", status="applied")
+    app = tracker.update("acme-engineer", status=None, notes="pinged recruiter")
+    assert (app.status, app.notes) == ("applied", "pinged recruiter")

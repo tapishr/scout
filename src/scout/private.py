@@ -216,7 +216,7 @@ class Tracker:
         apps = self.load()
         for app in apps:
             if app.id == app_id:
-                if "status" in changes and changes["status"] not in STATUSES:
+                if changes.get("status") is not None and changes["status"] not in STATUSES:
                     raise ConfigError(f"status must be one of {STATUSES}")
                 for key, value in changes.items():
                     if value is not None:

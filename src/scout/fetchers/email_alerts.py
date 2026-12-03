@@ -296,7 +296,20 @@ def sender_query(senders: list[str]) -> list[str]:
     return tokens
 
 
-def fetch(client: PoliteClient, config: Config) -> list[Job]:  # noqa: ARG001 — IMAP, not HTTP
+def fetch(client: PoliteClient, config: Config) -> list[Job]:
+    """Read recent alert emails, retrying once on a dropped connection.
+
+    A scheduled run can start in a brief lid-closed wake; the Mac sleeps again
+    mid-read and the IMAP socket is dead when it resumes. HTTP sources recover
+    on their own, but an IMAP session can't, so open a fresh one and retry.
+    """
+    try:
+        return _fetch_once(client, config)
+    except (OSError, imaplib.IMAP4.abort):  # socket timeouts are OSError
+        return _fetch_once(client, config)
+
+
+def _fetch_once(client: PoliteClient, config: Config) -> list[Job]:  # noqa: ARG001 — IMAP
     """Read recent alert emails from the configured folder and normalise them."""
     settings = config.source("email")
     host = secret("SCOUT_IMAP_HOST")

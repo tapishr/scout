@@ -171,3 +171,31 @@ def test_sender_query_nests_or_for_imap():
     ]
     assert sender_query(["only@x"]) == ["FROM", '"only@x"']
     assert sender_query([]) == []
+
+
+def test_fetch_retries_once_on_dropped_connection(monkeypatch):
+    from scout.fetchers import email_alerts
+
+    calls = []
+
+    def flaky(client, config):
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError("The read operation timed out")
+        return ["ok"]
+
+    monkeypatch.setattr(email_alerts, "_fetch_once", flaky)
+    assert email_alerts.fetch(None, None) == ["ok"] and len(calls) == 2
+
+
+def test_fetch_gives_up_after_second_failure(monkeypatch):
+    import pytest
+
+    from scout.fetchers import email_alerts
+
+    def dead(client, config):
+        raise TimeoutError("still down")
+
+    monkeypatch.setattr(email_alerts, "_fetch_once", dead)
+    with pytest.raises(TimeoutError):
+        email_alerts.fetch(None, None)
