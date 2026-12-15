@@ -165,6 +165,7 @@ No API keys. Every source below is public and unauthenticated.
 |---|---|---|
 | Ashby | Company boards | `location`, `secondaryLocations`, `isRemote` |
 | Greenhouse | Company boards | `location.name` (semicolon-packed; split on parse) |
+| Lever | Company boards | `categories.allLocations`, `workplaceType` (remote / hybrid / onsite) |
 | Atlassian | Bespoke careers endpoint | Explicit `"Remote - India - Remote"` location strings |
 | Himalayas | Aggregator | **`locationRestrictions`** — the strongest signal available |
 | Remotive | Aggregator | `candidate_required_location` |

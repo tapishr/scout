@@ -190,6 +190,11 @@ sources:
     fetch_details: false
     detail_orgs: []
 
+  lever:
+    enabled: true
+    # Added 2026-12-15. Verified 200 with remote-India listings.
+    orgs: [jumpcloud]
+
   workable:
     # Responded 200 but returned ZERO jobs for every org tried on 2026-10-15.
     # Parser is implemented and fixture-tested; re-enable with known-good slugs.

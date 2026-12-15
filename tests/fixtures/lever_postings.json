@@ -1,0 +1,21 @@
+[
+  {
+    "id": "11111111-aaaa-4bbb-8ccc-000000000001",
+    "text": "Staff Software Engineer, Platform - India",
+    "hostedUrl": "https://jobs.lever.co/acme/11111111-aaaa-4bbb-8ccc-000000000001",
+    "applyUrl": "https://jobs.lever.co/acme/11111111-aaaa-4bbb-8ccc-000000000001/apply",
+    "categories": {"location": "Bangalore, India - Remote", "allLocations": ["Bangalore, India - Remote"], "team": "Software Engineering", "commitment": "Full Time"},
+    "workplaceType": "remote",
+    "createdAt": 1796229467000,
+    "descriptionPlain": "Build the platform."
+  },
+  {
+    "id": "11111111-aaaa-4bbb-8ccc-000000000002",
+    "text": "Senior Engineer",
+    "hostedUrl": "https://jobs.lever.co/acme/11111111-aaaa-4bbb-8ccc-000000000002",
+    "categories": {"location": "Denver, CO"},
+    "workplaceType": "onsite",
+    "salaryRange": {"min": 160000, "max": 215000, "currency": "USD", "interval": "per-year-salary"},
+    "createdAt": 1790000000000
+  }
+]

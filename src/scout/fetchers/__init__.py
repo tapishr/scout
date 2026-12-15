@@ -13,13 +13,23 @@ from collections.abc import Callable
 from ..config import Config
 from ..http import PoliteClient
 from ..models import Job
-from . import aggregators, ashby, atlassian, email_alerts, greenhouse, smartrecruiters, workable
+from . import (
+    aggregators,
+    ashby,
+    atlassian,
+    email_alerts,
+    greenhouse,
+    lever,
+    smartrecruiters,
+    workable,
+)
 
 FetchFn = Callable[[PoliteClient, Config], list[Job]]
 
 SOURCES: dict[str, FetchFn] = {
     "ashby": ashby.fetch,
     "greenhouse": greenhouse.fetch,
+    "lever": lever.fetch,
     "workable": workable.fetch,
     "smartrecruiters": smartrecruiters.fetch,
     "atlassian": atlassian.fetch,
