@@ -148,16 +148,33 @@ def assess(
         )
     elif offices:
         city = offices[0]
-        travel = _rule_priority(prefs, ("travel",), city)
-        if travel not in (None, "reject"):
+        # Postings rarely say hybrid vs on-site; LinkedIn alert locations do,
+        # as "(Hybrid)" / "(On-site)". Use the stated mode when there is one,
+        # otherwise the best mode the preferences accept for this city.
+        stated = (
+            "onsite" if re.search(r"on-?site", blob) else ("hybrid" if "hybrid" in blob else None)
+        )
+        modes = (stated,) if stated else ("hybrid", "onsite", "travel")
+        accepted = {
+            m: p for m in modes if (p := _rule_priority(prefs, (m,), city)) not in (None, "reject")
+        }
+        if accepted:
+            mode = min(accepted, key=lambda m: accepted[m])
+            label = {"travel": "remote with occasional travel"}.get(mode, mode)
             fit = Fit(
-                "check",
-                [f"{city} listed — acceptable only if remote with occasional travel"],
+                _tier_for(accepted[mode]),
+                [
+                    f"{city}: {label} is priority {accepted[mode]} in your preferences"
+                    + ("" if stated else " (mode not stated — confirm)")
+                ],
             )
         else:
             fit = Fit(
-                _tier_for(_rule_priority(prefs, ("onsite", "hybrid"), city)),
-                [f"office in {city}; onsite or hybrid there is outside your preferences"],
+                "fails",
+                [
+                    f"office in {city}; {stated or 'onsite or hybrid'} there is "
+                    "outside your preferences"
+                ],
             )
     elif cls.review_priority == PRIORITY_UNQUALIFIED_REMOTE:
         fit = Fit("check", ['"Remote" with no country stated — ask whether India is eligible'])

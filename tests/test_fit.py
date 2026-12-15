@@ -18,6 +18,8 @@ PREFS = {
         {"kind": "onsite", "cities": ["Mumbai"], "priority": 1},
         {"kind": "hybrid", "cities": ["Mumbai"], "priority": 1},
         {"kind": "travel", "cities": ["Bengaluru", "Hyderabad"], "priority": 2},
+        {"kind": "hybrid", "cities": ["Bengaluru", "Hyderabad"], "priority": 2},
+        {"kind": "onsite", "cities": ["Bengaluru", "Hyderabad"], "priority": 3},
         {"kind": "hybrid", "cities": ["any"], "priority": "reject"},
         {"kind": "onsite", "cities": ["any"], "priority": "reject"},
     ],
@@ -50,7 +52,8 @@ def _fit(config, job):
     [
         (["Remote, India"], None, "priority-1"),
         (["Mumbai, India"], None, "priority-1"),
-        (["Bangalore, India"], None, "check"),
+        (["Bangalore, India"], None, "priority-2"),  # hybrid there is priority 2
+        (["Hyderabad (On-site)"], None, "priority-2"),  # on-site there is priority 3
         (["Gurugram"], None, "fails"),
         (["Remote"], None, "check"),
         (["Remote, United States"], True, "unlikely"),
@@ -79,6 +82,21 @@ def test_stale_posting_ranked_one_step_down(config):
     assert assess(ScoutedJob(fresh, classify(fresh, config)), prefs, cities, now).tier == (
         "priority-1"
     )
+
+
+def test_stated_mode_outside_preferences_fails(config):
+    prefs = {
+        **PREFS,
+        "work_arrangements": [
+            {"kind": "remote", "priority": 1},
+            {"kind": "hybrid", "cities": ["Bengaluru"], "priority": 2},
+            {"kind": "onsite", "cities": ["any"], "priority": "reject"},
+        ],
+    }
+    job = _job(locations=["Bengaluru (On-site)"])
+    scouted = ScoutedJob(job=job, classification=classify(job, config))
+    fit = assess(scouted, prefs, list(config.geography.india_office_cities))
+    assert fit.tier == "fails" and "onsite" in fit.reasons[0]
 
 
 def test_stated_pay_below_floor_fails(config):
